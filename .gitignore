@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+build/
+dist/
+*.spec
+.pytest_cache/
+
+# Claude Code per-user permissions - may contain secrets from approved commands, never commit.
+.claude/settings.local.json

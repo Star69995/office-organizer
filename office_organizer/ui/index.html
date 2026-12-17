@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>מסדר המסמכים</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="top">
+      <svg class="logo" viewBox="0 0 40 40" aria-hidden="true">
+        <rect width="40" height="40" rx="10" fill="var(--accent)"/>
+        <path d="M12 9h12l6 6v16a1 1 0 0 1-1 1H12a1 1 0 0 1-1-1V10a1 1 0 0 1 1-1z" fill="#fff"/>
+        <path d="M24 9v6h6" fill="none" stroke="var(--accent)" stroke-width="1.6" stroke-linejoin="round"/>
+        <path d="M15 20h12M15 24h12M15 28h7" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round"/>
+      </svg>
+      <div>
+        <h1>מסדר המסמכים</h1>
+        <p class="sub">סידור מסמכי וורד ומצגות בלחיצה אחת</p>
+      </div>
+    </header>
+
+    <section id="update-banner" class="banner" hidden></section>
+
+    <nav class="tabs" id="tabs" role="tablist" aria-label="תוכנה"></nav>
+
+    <section class="card" id="doc-card" aria-labelledby="doc-title">
+      <h2 id="doc-title"><span class="step">1</span><span id="doc-title-text">המסמך</span></h2>
+      <div id="doc-empty" class="doc-empty">
+        <svg class="big-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-file"/></svg>
+        <p id="doc-empty-text">עוד לא נבחר מסמך</p>
+      </div>
+      <div id="doc-info" class="doc-info" hidden>
+        <svg class="doc-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-file"/></svg>
+        <div class="doc-text">
+          <div id="doc-name" class="doc-name" dir="auto"></div>
+          <div id="doc-path" class="doc-path" dir="auto"></div>
+        </div>
+        <span class="chip ok">מחובר</span>
+      </div>
+      <div class="row">
+        <button class="btn primary" id="btn-active" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-word"/></svg><span id="btn-active-text">המסמך הפתוח בוורד</span></button>
+        <button class="btn" id="btn-pick" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg>בחירת קובץ</button>
+      </div>
+      <p class="hint">אפשר גם לגרור קובץ לחלון הזה.</p>
+    </section>
+
+    <section class="card" aria-labelledby="act-title">
+      <h2 id="act-title"><span class="step">2</span>מה לעשות</h2>
+      <div id="ppt-options" class="options" hidden>
+        <label class="field"><span>גובה (ס"מ)</span><input id="opt-height" type="number" inputmode="decimal" min="0.1" step="0.1" value="17.6"></label>
+        <label class="field"><span>רוחב (ס"מ)</span><input id="opt-width" type="number" inputmode="decimal" min="0.1" step="0.1" value="32"></label>
+        <label class="check"><input id="opt-center-h" type="checkbox"><span>מרכוז אופקי</span></label>
+        <label class="check"><input id="opt-center-v" type="checkbox"><span>מרכוז אנכי</span></label>
+        <p class="hint wide">סמנו תמונה בשקופית, ואז לחצו על הפעולה.</p>
+      </div>
+      <div id="actions" class="actions"></div>
+      <button class="action ghost" id="btn-undo" type="button" disabled>
+        <svg class="a-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-undo"/></svg>
+        <span class="a-text"><span class="a-title" id="undo-title">ביטול הפעולה האחרונה</span><span class="a-desc" id="undo-desc">עוד לא בוצעה פעולה</span></span>
+      </button>
+      <button class="action ghost" id="btn-folder" type="button" disabled>
+        <svg class="a-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder-open"/></svg>
+        <span class="a-text"><span class="a-title">פתיחת התיקייה של הקובץ</span></span>
+      </button>
+    </section>
+
+    <footer class="foot">
+      <span id="version"></span>
+      <span class="dot">·</span>
+      <span id="update-status"></span>
+      <span class="spacer"></span>
+      <button class="link" id="btn-check" type="button">בדיקת עדכון</button>
+      <label class="switch" title="כשהאפשרות פעילה, עדכונים מותקנים ברקע ומופעלים בפתיחה הבאה">
+        <input type="checkbox" id="auto-update">
+        <span class="track"></span>
+        <span class="switch-label">עדכון אוטומטי</span>
+      </label>
+    </footer>
+  </main>
+
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+  <div id="drop" class="drop" hidden><div>שחררו כאן כדי לפתוח את המסמך</div></div>
+
+  <!-- icons -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z M14 3v5h5 M9 13h6 M9 17h4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-word" viewBox="0 0 24 24"><path d="M4 5h16v14H4z M4 9h16 M9 9v10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+      <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+      <symbol id="i-folder-open" viewBox="0 0 24 24"><path d="M3 18V7a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v2 M3 18l2.5-7h16.2a1 1 0 0 1 1 1.3L20.5 18a2 2 0 0 1-1.9 1.4H5a2 2 0 0 1-2-1.4z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+      <symbol id="i-calendar-x" viewBox="0 0 24 24"><path d="M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z M4 10h16 M8 3v4 M16 3v4 M10 13.5l4 4 M14 13.5l-4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-calendar-search" viewBox="0 0 24 24"><path d="M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z M4 10h16 M8 3v4 M16 3v4 M11.5 17.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z M13.3 16.8l1.7 1.7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-type" viewBox="0 0 24 24"><path d="M5 7V5h14v2 M12 5v14 M9 19h6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4l9 16H3z M12 10v4 M12 17.2v.1" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11 M7.5 11l4.5 4.5 4.5-4.5 M5 19h14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 7L4.5 11.5 9 16 M4.5 11.5H15a4.5 4.5 0 0 1 0 9h-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 -3)"/></symbol>
+      <symbol id="i-move-vertical" viewBox="0 0 24 24"><path d="M12 3v18 M8 7l4-4 4 4 M8 17l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-move-horizontal" viewBox="0 0 24 24"><path d="M3 12h18 M7 8l-4 4 4 4 M17 8l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10-6.5z" fill="currentColor"/></symbol>
+    </defs>
+  </svg>
+
+  <script src="app.js"></script>
+</body>
+</html>
