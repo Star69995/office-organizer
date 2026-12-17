@@ -38,6 +38,14 @@ python app.py
 
 `scripts/make_icon.py` מצייר מחדש את `assets/icon.ico`.
 
+## אתר ההורדה
+
+`site/` הוא דף הנחיתה וההורדה: https://star69995.github.io/office-organizer/ (HTML/CSS/JS סטטי, בלי build).
+`.github/workflows/pages.yml` מפרסם אותו ל-GitHub Pages בכל push ל-`main` או `master` שנוגע ב-`site/`.
+כפתורי ההורדה ורשימת הגרסאות נטענים בדפדפן מ-GitHub Releases (הקובץ `OfficeOrganizer.exe` של כל גרסה, ההערות וה-SHA-256),
+ולכן פרסום גרסה לא דורש שינוי באתר. תצוגה מקומית: `python -m http.server 5240 --directory site`.
+צילומי המסך ב-`site/img/` נלקחים מהממשק במצב `?mock`, ו-`og.png` הוא חיתוך 1200x630 של הדף עצמו.
+
 ## מקור
 
 האיחוד של "Word Organizer" (PySimpleGUI) ושל הכלי הישן לפאוורפוינט ("PowerPoint Actions").
