@@ -50,7 +50,7 @@ def main() -> None:
     args = sys.argv[1:]
     dry, yes = "--dry" in args, "--yes" in args
     notes_file = next((a for a in args if not a.startswith("--")), None)
-    version = re.search(r'"([^"]+)"', (ROOT / "office_organizer" / "version.py").read_text(encoding="utf-8")).group(1)
+    version = re.search(r'__version__\s*=\s*"([^"]+)"', (ROOT / "office_organizer" / "version.py").read_text(encoding="utf-8")).group(1)
     tag = f"v{version}"
 
     if not dry:
