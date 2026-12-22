@@ -71,6 +71,7 @@
       <span class="dot">·</span>
       <span id="update-status"></span>
       <span class="spacer"></span>
+      <button class="link" id="btn-diag" type="button">דוח תקלות</button>
       <button class="link" id="btn-check" type="button">בדיקת עדכון</button>
       <label class="switch" title="כשהאפשרות פעילה, עדכונים מותקנים ברקע ומופעלים בפתיחה הבאה">
         <input type="checkbox" id="auto-update">
@@ -79,6 +80,19 @@
       </label>
     </footer>
   </main>
+
+  <div id="diag" class="modal" hidden>
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="diag-title">
+      <h2 id="diag-title">דוח תקלות</h2>
+      <p>כשמשהו לא עובד, אפשר לשלוח את הדוח הזה למי שמטפל בתוכנה. הוא כולל גרסאות (ווינדוס, אופיס, התוכנה) ורישום של מה שקרה. הוא לא כולל תוכן של מסמכים.</p>
+      <div class="dialog-actions">
+        <button class="btn primary" id="diag-copy" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-copy"/></svg>העתקת הדוח (להדבקה בהודעה)</button>
+        <button class="btn" id="diag-save" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-file"/></svg>שמירה כקובץ בשולחן העבודה</button>
+        <button class="btn" id="diag-folder" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg>פתיחת תיקיית הלוגים</button>
+        <button class="btn" id="diag-close" type="button">סגירה</button>
+      </div>
+    </div>
+  </div>
 
   <div id="toasts" class="toasts" aria-live="polite"></div>
   <div id="drop" class="drop" hidden><div>שחררו כאן כדי לפתוח את המסמך</div></div>
@@ -93,6 +107,7 @@
       <symbol id="i-calendar-x" viewBox="0 0 24 24"><path d="M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z M4 10h16 M8 3v4 M16 3v4 M10 13.5l4 4 M14 13.5l-4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
       <symbol id="i-calendar-search" viewBox="0 0 24 24"><path d="M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z M4 10h16 M8 3v4 M16 3v4 M11.5 17.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z M13.3 16.8l1.7 1.7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
       <symbol id="i-type" viewBox="0 0 24 24"><path d="M5 7V5h14v2 M12 5v14 M9 19h6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-copy" viewBox="0 0 24 24"><path d="M9 9h10a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V10a1 1 0 0 1 1-1z M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
       <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
       <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4l9 16H3z M12 10v4 M12 17.2v.1" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
       <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11 M7.5 11l4.5 4.5 4.5-4.5 M5 19h14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>

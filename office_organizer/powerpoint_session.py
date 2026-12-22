@@ -1,18 +1,24 @@
 """PowerPoint side: resize / center the selected picture."""
 
+import logging
 import os
 
 import pywintypes
 import win32com.client
 
+from . import diag
 from .com_session import Action, ComSession, UserError
 from .geometry import centered, cm_to_points
+
+log = logging.getLogger("powerpoint")
 
 _PP_SELECTION_SHAPES = 2
 
 
 class PowerPointSession(ComSession):
     id = "powerpoint"
+    prog_id = "PowerPoint.Application"
+    exe_name = "POWERPNT.EXE"
     name = "פאוורפוינט"
     noun = "המצגת"
     empty_text = "עוד לא נבחרה מצגת"
@@ -45,7 +51,9 @@ class PowerPointSession(ComSession):
             normalized = os.path.normpath(path)
             if not os.path.isfile(normalized):
                 raise UserError("הקובץ לא נמצא.")
+            log.info("opening %s", diag.describe_path(normalized))
             app = win32com.client.Dispatch("PowerPoint.Application")
+            log.info("PowerPoint started: version=%s build=%s", app.Version, app.Build)
             self._pres = app.Presentations.Open(normalized)
             self._last = None
             return self._info_now()
@@ -53,13 +61,16 @@ class PowerPointSession(ComSession):
 
     def attach_active(self) -> dict:
         def work():
+            app = self._running_app()
+            count = app.Presentations.Count
+            log.info("PowerPoint is running: version=%s build=%s presentations=%s", app.Version, app.Build, count)
+            if count == 0:
+                raise self._no_document(app, "אין מצגת פתוחה בפאוורפוינט.")
             try:
-                app = win32com.client.GetActiveObject("PowerPoint.Application")
-            except pywintypes.com_error:
-                raise UserError("פאוורפוינט לא פתוח כרגע.") from None
-            if app.Presentations.Count == 0:
-                raise UserError("אין מצגת פתוחה בפאוורפוינט.")
-            pres = app.ActivePresentation
+                pres = app.ActivePresentation
+            except pywintypes.com_error as e:
+                log.warning("ActivePresentation failed (hresult=%s), using the first open presentation", e.args[0] if e.args else "?")
+                pres = app.Presentations(1)
             if self._pres is None or self._pres.FullName != pres.FullName:
                 self._last = None
             self._pres = pres

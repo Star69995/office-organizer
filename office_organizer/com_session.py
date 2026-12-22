@@ -4,6 +4,7 @@ COM objects belong to the thread that created them, and the GUI calls us from ar
 threads, so each session runs all its Office work on one dedicated worker thread (`_run`).
 """
 
+import logging
 import os
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
@@ -11,10 +12,16 @@ from dataclasses import dataclass
 
 import pythoncom
 import pywintypes
+import win32com.client
+
+from . import diag
+
+log = logging.getLogger("com")
 
 # com_error HRESULTs worth a specific message
 _BUSY = (-2147418111, -2147417846)  # the app is busy / has a dialog open
 _GONE = (-2147023174, -2147023170, -2147417848)  # RPC server unavailable / disconnected
+_NOT_INSTALLED = (-2147221005, -2147221164)  # invalid class string / class not registered
 
 
 class UserError(Exception):
@@ -35,6 +42,8 @@ def com_message(error: pywintypes.com_error) -> str:
         return "התוכנה עסוקה (אולי פתוח בה חלון דו-שיח). סגרו אותו ונסו שוב."
     if hresult in _GONE:
         return "התוכנה נסגרה. פתחו את הקובץ מחדש."
+    if hresult in _NOT_INSTALLED:
+        return "התוכנה לא מותקנת במחשב הזה (או שההתקנה שלה פגומה)."
     detail = error.args[2][2] if len(error.args) > 2 and error.args[2] else ""
     return f"לא הצלחתי לבצע את הפעולה. {detail}".strip()
 
@@ -48,6 +57,8 @@ class ComSession:
     empty_text = ""  # shown before a file is chosen
     connected_text = ""  # toast after connecting
     active_label = ""  # button that takes whatever is open in the app
+    prog_id = ""  # COM class, e.g. "Word.Application"
+    exe_name = ""  # its process, e.g. "WINWORD.EXE"
     file_types: tuple[str, ...] = ()
     extensions: tuple[str, ...] = ()
     actions: list[Action] = []
@@ -62,6 +73,7 @@ class ComSession:
             try:
                 return fn(*args)
             except pywintypes.com_error as e:
+                log.error("COM error in %s: hresult=%s args=%r", self.id, e.args[0] if e.args else "?", e.args, exc_info=True)
                 raise UserError(com_message(e)) from e
         return self._pool.submit(guarded).result()
 
@@ -99,11 +111,38 @@ class ComSession:
             return self._info_now()
         return self._run(work)
 
+    def _running_app(self):
+        """The Office app the user already has open. Says *why* when it can't be reached (never just "not open")."""
+        try:
+            return win32com.client.GetActiveObject(self.prog_id)
+        except pywintypes.com_error as e:
+            running = diag.process_running(self.exe_name)
+            log.warning("GetActiveObject(%s) failed: hresult=%s args=%r; %s running=%s; we are admin=%s",
+                        self.prog_id, e.args[0] if e.args else "?", e.args, self.exe_name, running, diag.is_admin())
+            if running:
+                raise UserError(
+                    f"{self.name} פתוח, אבל לא הצלחתי להתחבר אליו. בדרך כלל זה קורה כשהוא והתוכנה רצים בהרשאות שונות "
+                    "(אחד כמנהל והשני לא). סגרו את שניהם ופתחו אותם שוב, כרגיל, בלי \"הפעלה כמנהל\".") from None
+            raise UserError(f"{self.name} לא פתוח כרגע.") from None
+
+    def _no_document(self, app, message: str) -> UserError:
+        """The app is open but has no document we can use: explain, including the Protected View case."""
+        try:
+            protected = app.ProtectedViewWindows.Count
+        except pywintypes.com_error:
+            protected = 0
+        log.warning("%s has no usable document: protected view windows=%s", self.name, protected)
+        if protected:
+            return UserError(f"הקובץ פתוח ב{self.name} בתצוגה מוגנת. לחצו שם על \"אפשר עריכה\" ונסו שוב.")
+        return UserError(message)
+
     def open_folder(self) -> None:
         def work():
             ident = self._identity()
             if ident is None:
                 raise UserError("לא נבחר קובץ, או שהוא נסגר.")
+            if ident["path"].lower().startswith(("http://", "https://")):
+                raise UserError("הקובץ נמצא בענן (OneDrive / SharePoint), אין לו תיקייה במחשב.")
             subprocess.Popen(["explorer", f"/select,{os.path.normpath(ident['path'])}"])
         self._run(work)
 

@@ -18,7 +18,7 @@ function mockApi() {
   const titles = { delete_dates: "הסרת תאריכים", delete_dates_generic: "הסרת תאריכים - מקיף", arrange_punctuation: "סידור פיסוק", change_image_height: "שינוי גובה התמונה", change_image_width: "שינוי רוחב התמונה" };
   return {
     bootstrap: async () => ok({
-      version: "0.2.0",
+      version: "0.3.0",
       apps: [
         { id: "word", name: "וורד", noun: "המסמך", emptyText: "עוד לא נבחר מסמך", connectedText: "המסמך מחובר", activeLabel: "המסמך הפתוח בוורד", doc: docs.word, actions: [
           { id: "delete_dates", icon: "calendar-x", title: "הסרת תאריכים", description: "מוחק את התאריך והשעה מתחילת כל הודעה (ייצוא וואטסאפ)." },
@@ -28,7 +28,7 @@ function mockApi() {
           { id: "change_image_height", icon: "move-vertical", title: "שינוי גובה התמונה", description: "קובע לתמונה המסומנת את הגובה שבשדה (בס\"מ). הרוחב משתנה ביחס, אם הפרופורציות נעולות." },
           { id: "change_image_width", icon: "move-horizontal", title: "שינוי רוחב התמונה", description: "קובע לתמונה המסומנת את הרוחב שבשדה (בס\"מ). הגובה משתנה ביחס, אם הפרופורציות נעולות." } ] },
       ],
-      update: update ? { status: update, current: "0.2.0", latest: "0.3.0", notes: "- ממשק חדש", error: "אין חיבור לאינטרנט" } : { status: "uptodate", current: "0.2.0" },
+      update: update ? { status: update, current: "0.3.0", latest: "0.3.0", notes: "- ממשק חדש", error: "אין חיבור לאינטרנט" } : { status: "uptodate", current: "0.3.0" },
       settings: { updateMode: "auto" },
     }),
     refresh: async (app) => ok(docs[app]),
@@ -37,9 +37,13 @@ function mockApi() {
     run_action: async (app, id) => { await sleep(900); undo[app] = titles[id]; return ok({ changed: id === "arrange_punctuation" ? 10 : 87, skipped: 0, undo: titles[id] }); },
     undo: async (app) => { await sleep(400); undo[app] = null; return ok({ ...docs[app], undo: null }); },
     open_folder: async () => ok(null),
-    check_update: async () => { setTimeout(() => window.__onUpdate({ status: "uptodate", current: "0.2.0" }), 700); return ok(null); },
+    check_update: async () => { setTimeout(() => window.__onUpdate({ status: "uptodate", current: "0.3.0" }), 700); return ok(null); },
     set_update_mode: async (m) => ok({ updateMode: m }),
     restart_now: async () => ok(null),
+    diag_copy: async () => { await sleep(300); return ok({ chars: 18420 }); },
+    diag_save: async () => { await sleep(300); return ok({ name: "OfficeOrganizer-report-20261222-101500.txt" }); },
+    diag_open_folder: async () => ok(null),
+    log_client: async () => ok(null),
   };
 }
 const bridge = MOCK ? mockApi() : null;
@@ -188,6 +192,40 @@ function renderUpdate(u) {
 }
 window.__onUpdate = renderUpdate;
 
+// --- diagnostics ----------------------------------------------------------------------------
+let diagOpener = null;
+function openDiag() {
+  diagOpener = document.activeElement;
+  $("diag").hidden = false;
+  $("diag-copy").focus();
+}
+function closeDiag() {
+  $("diag").hidden = true;
+  if (diagOpener) diagOpener.focus();
+}
+async function diagAction(button, name, doneText) {
+  button.disabled = true;
+  const res = await call(name);
+  button.disabled = false;
+  if (res) toast(typeof doneText === "function" ? doneText(res) : doneText);
+}
+function initDiag() {
+  $("btn-diag").onclick = openDiag;
+  $("diag-close").onclick = closeDiag;
+  $("diag").addEventListener("click", (e) => { if (e.target === $("diag")) closeDiag(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("diag").hidden) closeDiag(); });
+  $("diag-copy").onclick = (e) => diagAction(e.currentTarget, "diag_copy", "הדוח הועתק - אפשר להדביק בהודעה");
+  $("diag-save").onclick = (e) => diagAction(e.currentTarget, "diag_save", (r) => `נשמר בשולחן העבודה: ${r.name}`);
+  $("diag-folder").onclick = (e) => diagAction(e.currentTarget, "diag_open_folder", "התיקייה נפתחה");
+}
+
+// Errors in the page itself go to the same log as the Python side.
+function reportClientError(text) {
+  try { if (!MOCK && window.pywebview) window.pywebview.api.log_client("error", text); } catch (_) { /* nothing more to do */ }
+}
+window.addEventListener("error", (e) => reportClientError(`${e.message} at ${e.filename}:${e.lineno}:${e.colno}`));
+window.addEventListener("unhandledrejection", (e) => reportClientError(`unhandled rejection: ${e.reason && (e.reason.stack || e.reason)}`));
+
 // --- init -----------------------------------------------------------------------------------
 function switchTo(id) {
   if (busy || id === current) return;
@@ -205,6 +243,7 @@ async function init() {
   $("version").textContent = `גרסה ${boot.version}`;
   $("tabs").innerHTML = apps.map((a) => `<button class="tab" role="tab" type="button" data-id="${esc(a.id)}">${esc(a.name)}</button>`).join("");
   $("tabs").addEventListener("click", (e) => { const t = e.target.closest(".tab"); if (t) switchTo(t.dataset.id); });
+  initDiag();
   renderApp();
   renderUpdate(boot.update);
   $("auto-update").checked = boot.settings.updateMode === "auto";

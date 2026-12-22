@@ -1,12 +1,13 @@
 """Office Organizer - entry point."""
 
+import logging
 import os
 import sys
 
-import webview
-
-from office_organizer.api import Api
+from office_organizer import diag
 from office_organizer.version import __version__
+
+log = logging.getLogger("app")
 
 
 def ui_path() -> str:
@@ -14,7 +15,12 @@ def ui_path() -> str:
     return os.path.join(base, "office_organizer", "ui", "index.html")
 
 
-def main() -> None:
+def run() -> None:
+    # Imported here (not at the top) so an import failure on a machine missing something is logged and shown.
+    import webview
+
+    from office_organizer.api import Api
+
     api = Api()
     window = webview.create_window(
         f"מסדר המסמכים {__version__}",
@@ -27,6 +33,16 @@ def main() -> None:
     )
     api.attach(window)
     webview.start(api.start_background, icon=None)
+    log.info("window closed")
+
+
+def main() -> None:
+    diag.setup()
+    try:
+        run()
+    except Exception as e:
+        diag.fatal("מסדר המסמכים לא הצליח להיפתח.", e)
+        sys.exit(1)
 
 
 if __name__ == "__main__":

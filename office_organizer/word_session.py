@@ -2,14 +2,17 @@
 
 import difflib
 import hashlib
+import logging
 import os
 from typing import Callable
 
 import pywintypes
 import win32com.client
 
-from . import text_rules
+from . import diag, text_rules
 from .com_session import Action, ComSession, UserError
+
+log = logging.getLogger("word")
 
 _WD_NO_PROTECTION = -1
 
@@ -33,6 +36,8 @@ def _digest(text: str) -> str:
 
 class WordSession(ComSession):
     id = "word"
+    prog_id = "Word.Application"
+    exe_name = "WINWORD.EXE"
     name = "וורד"
     noun = "המסמך"
     empty_text = "עוד לא נבחר מסמך"
@@ -67,7 +72,9 @@ class WordSession(ComSession):
             normalized = os.path.normpath(path)
             if not os.path.isfile(normalized):
                 raise UserError("הקובץ לא נמצא.")
+            log.info("opening %s", diag.describe_path(normalized))
             word = win32com.client.Dispatch("Word.Application")
+            log.info("Word started: version=%s build=%s", word.Version, word.Build)
             word.Visible = True
             self._doc = word.Documents.Open(normalized)
             self._last = None
@@ -76,13 +83,16 @@ class WordSession(ComSession):
 
     def attach_active(self) -> dict:
         def work():
+            word = self._running_app()
+            count = word.Documents.Count
+            log.info("Word is running: version=%s build=%s documents=%s", word.Version, word.Build, count)
+            if count == 0:
+                raise self._no_document(word, "אין מסמך פתוח בוורד.")
             try:
-                word = win32com.client.GetActiveObject("Word.Application")
-            except pywintypes.com_error:
-                raise UserError("וורד לא פתוח כרגע.") from None
-            if word.Documents.Count == 0:
-                raise UserError("אין מסמך פתוח בוורד.")
-            doc = word.ActiveDocument
+                doc = word.ActiveDocument
+            except pywintypes.com_error as e:  # e.g. the focus is on something that isn't a document
+                log.warning("ActiveDocument failed (hresult=%s), using the first open document", e.args[0] if e.args else "?")
+                doc = word.Documents(1)
             if self._doc is None or self._doc.FullName != doc.FullName:
                 self._last = None
             self._doc = doc

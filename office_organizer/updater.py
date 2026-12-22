@@ -9,6 +9,7 @@ Nothing is ever restarted by itself - the user chooses when ("restart now" or ju
 
 import base64
 import json
+import logging
 import os
 import subprocess
 import sys
@@ -22,6 +23,8 @@ from nacl.exceptions import BadSignatureError
 from nacl.signing import VerifyKey
 
 from .version import __version__
+
+log = logging.getLogger("updater")
 
 REPO = "Star69995/office-organizer"
 LATEST_URL = f"https://github.com/{REPO}/releases/latest/download/latest.json"
@@ -88,6 +91,7 @@ class Updater:
         self.state: dict = {"status": "idle", "current": __version__}
 
     def _set(self, **kw) -> None:
+        log.info("update state: %s", {k: v for k, v in kw.items() if k != "notes"})
         with self._lock:
             self.state = {**kw, "current": __version__}
             snapshot = dict(self.state)
@@ -128,6 +132,7 @@ class Updater:
             self._download_and_swap(latest, exe)
             self._set(status="ready", latest=version, notes=notes)
         except Exception as e:  # network down, bad signature, read-only folder...
+            log.exception("update check failed")
             self._set(status="error", error=str(e) or e.__class__.__name__)
         finally:
             self._busy = False
